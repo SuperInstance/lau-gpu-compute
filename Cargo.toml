@@ -6,6 +6,11 @@ license = "MIT"
 repository = "https://github.com/SuperInstance/lau-gpu-compute"
 description = "GPU compute abstractions — tensor operations designed for parallel execution with CPU fallback"
 
+homepage = "https://github.com/SuperInstance/lau-gpu-compute"
+documentation = "https://docs.rs/lau-gpu-compute"
+readme = "README.md"
+keywords = ["lau", "gpu", "compute", "mathematics", "rust"]
+categories = ["mathematics", "science"]
 [dependencies]
 serde = { version = "1", features = ["derive"] }
 nalgebra = "0.33"
