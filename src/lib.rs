@@ -1,8 +1,9 @@
 //! # lau-gpu-compute
 //!
-//! GPU compute abstractions — tensor operations designed for parallel execution,
-//! even without a physical GPU present. Provides CPU fallback implementations
-//! and trait-based GPU device abstraction.
+//! GPU-shaped compute abstractions — tensors, kernels, work groups, and launch
+//! layouts. Everything executes on the CPU: the only `GpuDevice` implementation
+//! here is `CpuDevice`, and `ComputeDevice::SimulatedGpu` is a metadata stub
+//! rather than an execution path.
 
 pub mod device;
 pub mod tensor;

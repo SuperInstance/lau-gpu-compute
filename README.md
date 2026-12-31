@@ -1,6 +1,6 @@
 # lau-gpu-compute
 
-> GPU compute abstractions — tensor operations designed for parallel execution with CPU fallback.
+> GPU-shaped compute abstractions — tensors, kernels, work groups, and launch layouts, all executed on the CPU.
 
 Part of the **PLATO/LAU ecosystem** — a mathematically rigorous framework for building educational agents that learn, teach, and evolve.
 
@@ -11,7 +11,7 @@ Part of the **PLATO/LAU ecosystem** — a mathematically rigorous framework for 
 `lau-gpu-compute` provides the foundational GPU compute layer for the `lau-*` crate family. It offers:
 
 - **Multi-dimensional tensors** with element-wise ops, reductions, axis operations, and matrix multiplication
-- **Device abstraction** — `GpuDevice` trait with a `CpuDevice` fallback; simulated GPU for testing
+- **Device abstraction** — a `GpuDevice` trait whose only implementation here is `CpuDevice`; `ComputeDevice::SimulatedGpu` is a name/memory/count stub, not an execution path
 - **Kernel dispatch** — work groups, thread IDs, barriers, and CPU-executable kernel operations (map, reduce, prefix scan)
 - **Device memory model** — host↔device transfers, device buffers, region copies, memory layouts (row/column major)
 - **Parallel primitives** — inclusive/exclusive prefix sum, histogram, radix sort, tiled matrix multiply, tree reduction
@@ -20,7 +20,7 @@ Part of the **PLATO/LAU ecosystem** — a mathematically rigorous framework for 
 - **CUDA layout patterns** — grid/block/thread hierarchy, 1D/2D launchers, global thread ID computation
 - **Agent batch inference** — parallel agent computation with tiled matmul, attention scores (softmax), and launch configs
 
-Everything compiles without CUDA/Vulkan installed. GPU-specific code is abstracted behind traits; CPU fallbacks make it portable.
+Everything compiles and runs without CUDA/Vulkan installed, and nothing here talks to a GPU: every kernel runs on the CPU through `Kernel::execute_cpu`. The trait and the SPIR-V/CUDA layouts describe the GPU shapes so the same code can be written against them; the execution is CPU-only.
 
 ---
 
@@ -28,7 +28,7 @@ Everything compiles without CUDA/Vulkan installed. GPU-specific code is abstract
 
 This crate separates **what** to compute from **where** to compute it. Every operation has a CPU implementation that matches the GPU execution pattern (same work decomposition, same memory access patterns). This means:
 
-1. **Develop on CPU, deploy on GPU** — write and test kernels on CPU, then swap in a real GPU device
+1. **Develop on CPU** — write and test kernels on the CPU against the GPU work decomposition. A real GPU backend is not part of this crate; writing one means implementing `GpuDevice` yourself
 2. **Deterministic CPU simulation** — `WorkGroup::iter_thread_ids()` and `CudaGrid::iter_blocks_and_threads()` let you simulate GPU thread execution exactly
 3. **Teaching-quality primitives** — tree reduction, Blelloch scan, radix sort, and tiled matmul are implemented with clear algorithmic structure
 
@@ -361,7 +361,7 @@ impl AgentInferenceEngine {
 └──────┬───────┘
        │
 ┌──────▼───────┐     ┌───────────────┐
-│   Kernel     │────▶│  GpuDevice    │  ← CPU fallback or real GPU
+│   Kernel     │────▶│  GpuDevice    │  ← CpuDevice (CPU execution)
 │ (work group) │     │  .execute()   │
 └──────────────┘     └───────────────┘
        │
@@ -487,16 +487,16 @@ Numerically stable with the max-subtraction trick: subtract max(S_i) before exp 
 
 ## Testing
 
-**69 tests** across 8 modules:
+**69 tests** across 9 modules:
 
 | Module | Tests | What's covered |
 |---|---|---|
 | `tensor` | 9 | Creation, elementwise, binary ops, reduce, matmul, reshape, indexing, serialization |
 | `device` | 3 | CPU device, simulated GPU, serialization |
 | `kernel` | 7 | Work group decomposition, thread IDs, map/reduce/prefix scan kernels |
-| `memory` | 7 | Buffer allocation, host↔device transfer, copy regions, memory layouts |
-| `primitives` | 15 | Reduce (sum/max/min/tree), prefix sum (inclusive/exclusive/edge cases), histogram, radix sort, tiled matmul |
-| `simd` | 11 | f32x4 arithmetic, dot, FMA, max/min, load/store; f32x8 operations |
+| `memory` | 8 | Buffer allocation, host↔device transfer, copy regions, memory layouts |
+| `primitives` | 14 | Reduce (sum/max/min/tree), prefix sum (inclusive/exclusive/edge cases), histogram, radix sort, tiled matmul |
+| `simd` | 10 | f32x4 arithmetic, dot, FMA, max/min, load/store; f32x8 operations |
 | `spirv` | 5 | Builder, type hierarchy, reduce pattern, disassembly, serialization |
 | `cuda` | 7 | Grid launch (1D/2D), thread IDs, block/thread iteration, shared memory |
 | `agent` | 6 | Batch creation, stack/unstack, inference step, attention softmax, launch config, serialization |
